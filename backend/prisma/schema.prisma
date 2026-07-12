@@ -1,0 +1,158 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider   = "prisma-client-js"
+  engineType = "binary"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// MongoDB models
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  name      String
+  password  String
+  role      String   @default("ADMIN")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
+
+model Vehicle {
+  id              String        @id @default(auto()) @map("_id") @db.ObjectId
+  registrationNumber String     @unique
+  name            String
+  model           String
+  type            String
+  maxLoadCapacity Int?
+  currentOdometer Int          @default(0)
+  acquisitionCost Float?
+  purchaseDate    DateTime?
+  status          String        @default("AVAILABLE")
+  currentDriverId String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  trips           Trip[]
+  maintenance     Maintenance[]
+  fuelLogs        FuelLog[]
+  expenses        Expense[]
+
+  @@map("vehicles")
+}
+
+model Driver {
+  id              String        @id @default(auto()) @map("_id") @db.ObjectId
+  name            String
+  licenseNumber   String        @unique
+  licenseCategory String?
+  licenseExpiry    DateTime
+  phone           String
+  email           String        @unique
+  safetyScore     Int           @default(100)
+  status          String        @default("AVAILABLE")
+  assignedVehicle String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  trips           Trip[]
+
+  @@map("drivers")
+}
+
+model Route {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  origin      String
+  destination String
+  distance    Float
+  duration    Int?
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("routes")
+}
+
+model Trip {
+  id              String      @id @default(auto()) @map("_id") @db.ObjectId
+  tripNumber      String      @unique
+  source          String
+  destination     String
+  vehicleId       String      @db.ObjectId
+  driverId        String      @db.ObjectId
+  cargoWeight     Float?
+  plannedDistance Float
+  revenue         Float?
+  startDate       DateTime
+  endDate         DateTime?
+  fuelUsed        Float?
+  finalOdometer   Int?
+  status          String      @default("DRAFT")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  vehicle         Vehicle     @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  driver          Driver      @relation(fields: [driverId], references: [id], onDelete: Cascade)
+  fuelLogs        FuelLog[]
+
+  @@map("trips")
+}
+
+model Maintenance {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  vehicleId       String    @db.ObjectId
+  issue           String
+  description     String
+  priority        String    @default("medium")
+  cost            Float?
+  scheduledDate   DateTime
+  completedDate   DateTime?
+  status          String    @default("OPEN")
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  vehicle         Vehicle   @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@map("maintenance")
+}
+
+model FuelLog {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  vehicleId       String   @db.ObjectId
+  tripId          String?  @db.ObjectId
+  fuelLiters      Float
+  fuelCost        Float
+  fuelPricePerLiter Float
+  date            DateTime
+  odometer        Int
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  vehicle         Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+  trip            Trip?    @relation(fields: [tripId], references: [id], onDelete: SetNull)
+
+  @@map("fuel_logs")
+}
+
+model Expense {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  vehicleId       String   @db.ObjectId
+  expenseType     String
+  amount          Float
+  description     String
+  expenseDate     DateTime
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  vehicle         Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Cascade)
+
+  @@map("expenses")
+}
